@@ -2,6 +2,7 @@ using Mutagen.Bethesda;
 using Mutagen.Bethesda.Fallout3;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Synthesis;
+using Noggog;
 
 namespace MergeCellRegionsTTW;
 
@@ -22,9 +23,7 @@ public class Program
         var needsCheck = 0;
         var cellOverrides = 0;
         var skipped = 0;
-        IDictionary<string, int> correctedPlugins = new Dictionary<string, int>();
         Console.WriteLine("Aggregating all unique Region records from any master or override for an exterior CELL");
-        var target = new FormKey(new ModKey("Fallout3", ModType.Master), 0x4d4b4);
         foreach (var cell in state.LoadOrder.PriorityOrder.Cell().WinningContextOverrides(state.LinkCache))
         {
             ++cells;
@@ -40,8 +39,8 @@ public class Program
             ++cellOverrides;
             // aggregate Regions from winning override and any earlier instances of the CELL
             var cellLink = cell.Record.FormKey.ToLink<ICellGetter>();
-            ISet<FormKey> regions = new HashSet<FormKey>();
-            IList<IFormLinkGetter<IRegionGetter>> allRegions = new List<IFormLinkGetter<IRegionGetter>>();
+            HashSet<FormKey> regions = [];
+            List<IFormLinkGetter<IRegionGetter>> allRegions = [];
             foreach (var cellVersion in cellLink.ResolveAll(state.LinkCache))
             {
                 if (cellVersion.Regions is null) continue;
@@ -56,7 +55,7 @@ public class Program
                 (cell.Record.Regions is null || regions.Count > cell.Record.Regions.Count))
             {
                 var updated = cell.GetOrAddAsOverride(state.PatchMod);
-                updated.Regions = [.. allRegions];
+                updated.Regions = new ExtendedList<IFormLinkGetter<IRegionGetter>>(allRegions);
                 ++merged;
             }
         }
